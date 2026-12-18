@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Power Telecom Lite — Wallet & Offers</title>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #131c31;
+      --card2: #0f172a;
+      --gold: #e5b84b;
+      --gold-dark: #b88a1e;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --green: #22c55e;
+      --red: #ef4444;
+      --border: rgba(229, 184, 75, 0.3);
+    }
+    * { box-sizing: border-box; font-family: 'Hind Siliguri', sans-serif; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); padding: 14px; display: flex; justify-content: center; min-height: 100vh; }
+    .app { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 12px; }
+    .top { display: flex; justify-content: space-between; align-items: center; background: var(--card); padding: 12px 14px; border-radius: 14px; border: 1px solid var(--border); }
+    .brand { font-size: 18px; font-weight: 700; color: var(--gold); }
+    .sub { font-size: 12px; color: var(--muted); }
+    .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .tab { padding: 9px 6px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 12.5px; font-weight: 700; cursor: pointer; }
+    .tab.active { background: linear-gradient(135deg, var(--gold), var(--gold-dark)); color: #0b1120; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .hidden { display: none !important; }
+    input, select { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid #334155; background: var(--card2); color: var(--text); font-size: 14px; }
+    .btn { width: 100%; padding: 10px 12px; border: none; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; }
+    .btn-gold { background: linear-gradient(135deg, var(--gold), var(--gold-dark)); color: #0b1120; }
+    .btn-wa { background: #16a34a; color: #fff; }
+    .btn-ok { background: var(--green); color: #062812; padding: 6px 10px; font-size: 12px; border-radius: 8px; border: none; font-weight: 700; cursor: pointer; }
+    .btn-no { background: var(--red); color: #fff; padding: 6px 10px; font-size: 12px; border-radius: 8px; border: none; font-weight: 700; cursor: pointer; }
+    .wallet-box { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .stat { background: var(--card2); padding: 10px; border-radius: 10px; border: 1px solid #1e293b; }
+    .stat small { color: var(--muted); display: block; font-size: 12px; }
+    .stat strong { color: var(--gold); font-size: 18px; }
+    .offer-item { background: var(--card2); border: 1px solid #1e293b; border-radius: 12px; padding: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(229,184,75,0.16); color: var(--gold); margin-bottom: 4px; }
+    .row { display: flex; gap: 8px; }
+    .log { background: var(--card2); border-radius: 10px; padding: 10px; font-size: 12.5px; border: 1px solid #1e293b; display: flex; flex-direction: column; gap: 6px; }
+    .msg { font-size: 12.5px; color: #86efac; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <div>
+      <div class="brand">Power Telecom Lite</div>
+      <div class="sub">WhatsApp & Call: 01753471236</div>
+    </div>
+    <button class="btn-no" onclick="logout()" id="logoutBtn" style="display:none;">লগআউট</button>
+  </div>
+
+  <!-- Auth Box -->
+  <div class="card" id="authCard">
+    <div class="row">
+      <button class="tab active" id="loginTab" onclick="switchAuth('login')">লগইন</button>
+      <button class="tab" id="regTab" onclick="switchAuth('reg')">নতুন অ্যাকাউন্ট</button>
+    </div>
+    <input type="text" id="authPhone" placeholder="মোবাইল নম্বর (যেমন: 017XXXXXXXX)">
+    <input type="text" id="authName" placeholder="আপনার নাম (রেজিস্ট্রেশনের সময়)" class="hidden">
+    <input type="password" id="authPin" placeholder="পিন / পাসওয়ার্ড">
+    <button class="btn btn-gold" onclick="submitAuth()" id="authBtn">লগইন করুন</button>
+    <div class="sub">ডেমো অ্যাডমিন পিন: <b>1234</b> (নিচে Admin ট্যাবে গিয়ে বদলাতে পারবেন)</div>
+  </div>
+
+  <!-- Main App -->
+  <div id="mainApp" class="hidden">
+    <div class="tabs">
+      <button class="tab active" onclick="showTab('offers', this)">অফার</button>
+      <button class="tab" onclick="showTab('wallet', this)">ওয়ালেট</button>
+      <button class="tab" onclick="showTab('history', this)">হিস্ট্রি</button>
+      <button class="tab" onclick="showTab('admin', this)">অ্যাডমিন</button>
+    </div>
+
+    <!-- Offers Tab -->
+    <div class="card" id="tab-offers">
+      <div class="wallet-box">
+        <div class="stat"><small>কাস্টমার</small><strong id="uName">-</strong></div>
+        <div class="stat"><small>ব্যালেন্স / কমিশন</small><strong id="uBalComm">৳0 / 0%</strong></div>
+      </div>
+      <select id="catFilter" onchange="renderOffers()">
+        <option value="ALL">সব অফার</option>
+        <option value="Recharge Offer">Recharge Offer</option>
+        <option value="Brilliant Recharge">Brilliant Recharge</option>
+        <option value="Drive Offer">Drive Offer</option>
+        <option value="Special Offer">Special Offer</option>
+      </select>
+      <div id="offerList" style="display:flex;flex-direction:column;gap:8px;"></div>
+      <div class="msg" id="offerMsg"></div>
+    </div>
+
+    <!-- Wallet Tab -->
+    <div class="card hidden" id="tab-wallet">
+      <h3>ওয়ালেটে ব্যালেন্স যুক্ত করুন</h3>
+      <input type="number" id="addAmt" placeholder="টাকার পরিমাণ (যেমন: 500)">
+      <select id="payMethod">
+        <option value="bKash">bKash</option>
+        <option value="Nagad">Nagad</option>
+        <option value="Rocket">Rocket</option>
+        <option value="Upay">Upay</option>
+      </select>
+      <input type="text" id="trxId" placeholder="TrxID / রেফারেন্স নম্বর">
+      <button class="btn btn-wa" onclick="requestAddBalance()">WhatsApp + Web-এ রিকোয়েস্ট পাঠান</button>
+      <div class="msg" id="walletMsg"></div>
+    </div>
+
+    <!-- History Tab -->
+    <div class="card hidden" id="tab-history">
+      <h3>আমার রিকোয়েস্ট ও অর্ডার</h3>
+      <div id="userLogs" class="log"></div>
+    </div>
+
+    <!-- Admin Tab -->
+    <div class="card hidden" id="tab-admin">
+      <div id="adminLock">
+        <h3>অ্যাডমিন প্যানেল</h3>
+        <input type="password" id="adminPinInput" placeholder="অ্যাডমিন পিন দিন (ডিফল্ট: 1234)">
+        <button class="btn btn-gold" onclick="unlockAdmin()">আনলক করুন</button>
+      </div>
+      <div id="adminPanel" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="card" style="padding:10px;">
+          <h4>নতুন অফার যোগ / পরিবর্তন</h4>
+          <select id="newCat">
+            <option value="Recharge Offer">Recharge Offer</option>
+            <option value="Brilliant Recharge">Brilliant Recharge</option>
+            <option value="Drive Offer">Drive Offer</option>
+            <option value="Special Offer">Special Offer</option>
+          </select>
+          <input type="text" id="newTitle" placeholder="অফারের নাম (যেমন: 30GB + 600 Min Drive)">
+          <input type="number" id="newPrice" placeholder="মূল্য (৳)">
+          <button class="btn btn-gold" onclick="addOffer()">অফার যুক্ত করুন</button>
+        </div>
+
+        <div class="card" style="padding:10px;">
+          <h4>কাস্টমার ব্যালেন্স ও Individual Commission %</h4>
+          <select id="custSelect"></select>
+          <div class="row">
+            <input type="number" id="custBalance" placeholder="নতুন ব্যালেন্স (৳)">
+            <input type="number" id="custComm" placeholder="কমিশন %" step="0.5">
+          </div>
+          <button class="btn btn-gold" onclick="updateCustomer()">আপডেট করুন</button>
+        </div>
+
+        <div class="card" style="padding:10px;">
+          <h4>পেন্ডিং রিকোয়েস্ট (Web)</h4>
+          <div id="adminRequests" class="log"></div>
+        </div>
+
+        <div class="card" style="padding:10px;">
+          <h4>বিদ্যমান অফার (ডিলিট অপশন)</h4>
+          <div id="adminOffers" class="log"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const ADMIN_WA = '8801753471236';
+  const ADMIN_PIN = '1234';
+  let authMode = 'login';
+  let currentUser = null;
+  let adminUnlocked = false;
+
+  const defaultData = {
+    users: {
+      '01700000000': { name: 'Demo Customer', pin: '1111', balance: 500, commission: 3 }
+    },
+    offers: [
+      { id: 1, cat: 'Recharge Offer', title: '১০০ টাকা রিচার্জ', price: 100 },
+      { id: 2, cat: 'Brilliant Recharge', title: 'Brilliant Connect 200 Tk', price: 200 },
+      { id: 3, cat: 'Drive Offer', title: '30GB + 600 Min (30 Days)', price: 599 },
+      { id: 4, cat: 'Special Offer', title: 'Flash Combo Pack', price: 299 }
+    ],
+    requests: []
+  };
+
+  function loadDB() {
+    const raw = localStorage.getItem('pt_lite_db');
+    if (!raw) {
+      localStorage.setItem('pt_lite_db', JSON.stringify(defaultData));
+      return structuredClone(defaultData);
+    }
+    return JSON.parse(raw);
+  }
+  function saveDB(db) { localStorage.setItem('pt_lite_db', JSON.stringify(db)); }
+
+  function switchAuth(mode) {
+    authMode = mode;
+    document.getElementById('loginTab').classList.toggle('active', mode === 'login');
+    document.getElementById('regTab').classList.toggle('active', mode === 'reg');
+    document.getElementById('authName').classList.toggle('hidden', mode === 'login');
+    document.getElementById('authBtn').innerText = mode === 'login' ? 'লগইন করুন' : 'অ্যাকাউন্ট খুলুন';
+  }
+
+  function submitAuth() {
+    const phone = document.getElementById('authPhone').value.trim();
+    const name = document.getElementById('authName').value.trim();
+    const pin = document.getElementById('authPin').value.trim();
+    const db = loadDB();
+
+    if (!phone || !pin) return alert('নম্বর ও পিন দিন।');
+
+    if (authMode === 'reg') {
+      if (db.users[phone]) return alert('এই নম্বরে অ্যাকাউন্ট আছে।');
+      db.users[phone] = { name: name || 'Customer', pin, balance: 0, commission: 0 };
+      saveDB(db);
+    }
+
+    const user = db.users[phone];
+    if (!user || user.pin !== pin) return alert('ভুল নম্বর বা পিন।');
+
+    currentUser = phone;
+    document.getElementById('authCard').classList.add('hidden');
+    document.getElementById('mainApp').classList.remove('hidden');
+    document.getElementById('logoutBtn').style.display = 'inline-block';
+    refreshAll();
+  }
+
+  function logout() {
+    currentUser = null;
+    adminUnlocked = false;
+    document.getElementById('mainApp').classList.add('hidden');
+    document.getElementById('authCard').classList.remove('hidden');
+    document.getElementById('logoutBtn').style.display = 'none';
+  }
+
+  function showTab(name, el) {
+    document.querySelectorAll('.tabs .tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+    ['offers', 'wallet', 'history', 'admin'].forEach(t => {
+      document.getElementById('tab-' + t).classList.toggle('hidden', t !== name);
+    });
+    refreshAll();
+  }
+
+  function sendWA(text) {
+    window.open(`https://wa.me/${ADMIN_WA}?text=${encodeURIComponent(text)}`, '_blank');
+  }
+
+  function requestAddBalance() {
+    const amt = Number(document.getElementById('addAmt').value);
+    const method = document.getElementById('payMethod').value;
+    const trx = document.getElementById('trxId').value.trim();
+    if (!amt || amt <= 0) return alert('সঠিক টাকা লিখুন।');
+
+    const db = loadDB();
+    const u = db.users[currentUser];
+    const req = {
+      id: Date.now(),
+      type: 'ADD_BALANCE',
+      phone: currentUser,
+      name: u.name,
+      amount: amt,
+      method,
+      trx,
+      status: 'PENDING'
+    };
+    db.requests.unshift(req);
+    saveDB(db);
+
+    document.getElementById('walletMsg').innerText = 'রিকোয়েস্ট সংরক্ষিত হয়েছে। WhatsApp খুলছে...';
+    sendWA(`Power Telecom Lite — Add Balance Request\nCustomer: ${u.name} (${currentUser})\nAmount: ৳${amt}\nMethod: ${method}\nTrxID: ${trx || 'N/A'}`);
+    refreshAll();
+  }
+
+  function buyOffer(offerId) {
+    const db = loadDB();
+    const u = db.users[currentUser];
+    const off = db.offers.find(o => o.id === offerId);
+    if (!off) return;
+
+    const commAmt = +(off.price * (u.commission / 100)).toFixed(2);
+    const netPay = +(off.price - commAmt).toFixed(2);
+
+    if (u.balance < netPay) {
+      return alert(`ব্যালেন্স কম! প্রয়োজন ৳${netPay} (কমিশন ${u.commission}% বাদে)।`);
+    }
+
+    const targetNum = prompt('যে নম্বরে অফার/রিচার্জ পাঠাবেন তা লিখুন:', currentUser);
+    if (!targetNum) return;
+
+    u.balance = +(u.balance - netPay).toFixed(2);
+    const req = {
+      id: Date.now(),
+      type: 'OFFER',
+      phone: currentUser,
+      name: u.name,
+      targetNum,
+      offerTitle: off.title,
+      cat: off.cat,
+      price: off.price,
+      commission: commAmt,
+      netPay,
+      status: 'PENDING'
+    };
+    db.requests.unshift(req);
+    saveDB(db);
+
+    document.getElementById('offerMsg').innerText = `অর্ডার রিকোয়েস্ট পাঠানো হয়েছে (কাটা হয়েছে ৳${netPay})।`;
+    sendWA(`Power Telecom Lite — Offer Order\nCustomer: ${u.name} (${currentUser})\nCategory: ${off.cat}\nOffer: ${off.title}\nTarget: ${targetNum}\nPrice: ৳${off.price} | Comm: ৳${commAmt} | Net: ৳${netPay}`);
+    refreshAll();
+  }
+
+  function unlockAdmin() {
+    if (document.getElementById('adminPinInput').value.trim() !== ADMIN_PIN) return alert('ভুল অ্যাডমিন পিন।');
+    adminUnlocked = true;
+    document.getElementById('adminLock').classList.add('hidden');
+    document.getElementById('adminPanel').classList.remove('hidden');
+    refreshAll();
+  }
+
+  function addOffer() {
+    const cat = document.getElementById('newCat').value;
+    const title = document.getElementById('newTitle').value.trim();
+    const price = Number(document.getElementById('newPrice').value);
+    if (!title || !price) return alert('অফারের নাম ও মূল্য দিন।');
+    const db = loadDB();
+    db.offers.push({ id: Date.now(), cat, title, price });
+    saveDB(db);
+    document.getElementById('newTitle').value = '';
+    document.getElementById('newPrice').value = '';
+    refreshAll();
+  }
+
+  function delOffer(id) {
+    const db = loadDB();
+    db.offers = db.offers.filter(o => o.id !== id);
+    saveDB(db);
+    refreshAll();
+  }
+
+  function updateCustomer() {
+    const phone = document.getElementById('custSelect').value;
+    const bal = document.getElementById('custBalance').value;
+    const comm = document.getElementById('custComm').value;
+    const db = loadDB();
+    if (!db.users[phone]) return;
+    if (bal !== '') db.users[phone].balance = Number(bal);
+    if (comm !== '') db.users[phone].commission = Number(comm);
+    saveDB(db);
+    alert('কাস্টমার আপডেট হয়েছে।');
+    refreshAll();
+  }
+
+  function decideReq(id, decision) {
+    const db = loadDB();
+    const r = db.requests.find(x => x.id === id);
+    if (!r || r.status !== 'PENDING') return;
+    r.status = decision;
+    if (decision === 'APPROVED' && r.type === 'ADD_BALANCE') {
+      db.users[r.phone].balance = +(db.users[r.phone].balance + r.amount).toFixed(2);
+    }
+    if (decision === 'REJECTED' && r.type === 'OFFER') {
+      db.users[r.phone].balance = +(db.users[r.phone].balance + r.netPay).toFixed(2);
+    }
+    saveDB(db);
+    refreshAll();
+  }
+
+  function renderOffers() {
+    const db = loadDB();
+    const filter = document.getElementById('catFilter').value;
+    const list = document.getElementById('offerList');
+    const items = db.offers.filter(o => filter === 'ALL' || o.cat === filter);
+    list.innerHTML = items.map(o => `
+      <div class="offer-item">
+        <div>
+          <span class="badge">${o.cat}</span>
+          <div><b>${o.title}</b></div>
+          <div class="sub">মূল্য: ৳${o.price}</div>
+        </div>
+        <button class="btn-gold" style="width:auto;padding:8px 12px;" onclick="buyOffer(${o.id})">নিন</button>
+      </div>
+    `).join('') || '<div class="sub">কোনো অফার নেই।</div>';
+  }
+
+  function refreshAll() {
+    if (!currentUser) return;
+    const db = loadDB();
+    const u = db.users[currentUser];
+    document.getElementById('uName').innerText = u.name;
+    document.getElementById('uBalComm').innerText = `৳${u.balance} / ${u.commission}%`;
+    renderOffers();
+
+    const myLogs = db.requests.filter(r => r.phone === currentUser);
+    document.getElementById('userLogs').innerHTML = myLogs.map(r =>
+      r.type === 'ADD_BALANCE'
+        ? `<div>[Add ৳${r.amount} via ${r.method}] — <b>${r.status}</b></div>`
+        : `<div>[${r.offerTitle} → ${r.targetNum}, Net ৳${r.netPay}] — <b>${r.status}</b></div>`
+    ).join('') || 'কোনো হিস্ট্রি নেই।';
+
+    if (adminUnlocked) {
+      const sel = document.getElementById('custSelect');
+      sel.innerHTML = Object.entries(db.users).map(([ph, info]) =>
+        `<option value="${ph}">${info.name} (${ph}) — ৳${info.balance}, ${info.commission}%</option>`
+      ).join('');
+
+      const pending = db.requests.filter(r => r.status === 'PENDING');
+      document.getElementById('adminRequests').innerHTML = pending.map(r => `
+        <div style="border-bottom:1px solid #1e293b;padding-bottom:6px;">
+          <div>${r.name} (${r.phone}) — ${r.type === 'ADD_BALANCE' ? `Add ৳${r.amount} (${r.trx || '-'})` : `${r.offerTitle} → ${r.targetNum}`}</div>
+          <div class="row" style="margin-top:4px;">
+            <button class="btn-ok" onclick="decideReq(${r.id},'APPROVED')">Approve</button>
+            <button class="btn-no" onclick="decideReq(${r.id},'REJECTED')">Reject</button>
+          </div>
+        </div>
+      `).join('') || 'পেন্ডিং রিকোয়েস্ট নেই।';
+
+      document.getElementById('adminOffers').innerHTML = db.offers.map(o => `
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span>${o.cat}: ${o.title} (৳${o.price})</span>
+          <button class="btn-no" onclick="delOffer(${o.id})">মুছুন</button>
+        </div>
+      `).join('');
+    }
+  }
+</script>
+</body>
+</html>
